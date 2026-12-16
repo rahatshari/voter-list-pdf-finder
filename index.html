@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ভোটার লিস্ট পিডিএফ ফাইন্ডার</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230ea5e9'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' font-size='34' fill='white'%3E%F0%9F%97%B3%3C/text%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <main class="vlf-shell">
+    <div class="vlf-wrapper">
+      <!-- Header -->
+      <header class="vlf-header">
+        <h1>ভোটার লিস্ট পিডিএফ ফাইন্ডার</h1>
+        <p>নির্বাচন কমিশনের ভোটার তালিকা PDF আপলোড করে নাম, ভোটার নং, পিতা/মাতা, জন্ম তারিখ বা ঠিকানা দিয়ে মুহূর্তেই তথ্য খুঁজুন!</p>
+        <div class="vlf-privacy-strip">
+          <span>🔒</span>
+          <span>১০০% ক্লায়েন্ট-সাইড প্রসেসিং — আপনার PDF ফাইল কোনো সার্ভারে আপলোড হয় না</span>
+        </div>
+      </header>
+
+      <!-- Hidden File Input -->
+      <input type="file" id="vlfPdfInput" accept=".pdf,application/pdf" multiple class="hidden" />
+
+      <!-- Upload Dropzone -->
+      <section id="vlfDropZone" class="vlf-upload-zone" role="button" tabindex="0" aria-label="ভোটার লিস্ট PDF আপলোড করুন">
+        <div class="vlf-upload-icon">
+          <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+            <polyline points="14 2 14 8 20 8"></polyline>
+            <line x1="8" y1="13" x2="16" y2="13"></line>
+            <line x1="8" y1="17" x2="13" y2="17"></line>
+          </svg>
+        </div>
+        <div class="vlf-upload-title">ভোটার লিস্ট PDF ফাইল আপলোড করুন (ক্লিক বা ড্র্যাগ করুন)</div>
+        <div class="vlf-upload-sub">বাংলাদেশ নির্বাচন কমিশনের PDF-সাপোর্টেড (এক বা একাধিক ফাইল একসাথে দিতে পারবেন)</div>
+      </section>
+
+      <!-- Progress Bar -->
+      <section id="vlfProgressWrap" class="vlf-progress-wrap hidden">
+        <div class="vlf-progress-top">
+          <span id="vlfProgressText">PDF প্রসেস হচ্ছে...</span>
+          <span id="vlfProgressPct">০%</span>
+        </div>
+        <div class="vlf-progress-track">
+          <div id="vlfProgressFill" class="vlf-progress-fill"></div>
+        </div>
+      </section>
+
+      <!-- Workspace (Visible after upload) -->
+      <section id="vlfWorkspace" class="hidden">
+        <!-- Loaded Files Bar -->
+        <div id="vlfLoadedBar" class="vlf-loaded-bar">
+          <div class="vlf-loaded-info">
+            <span>✅</span>
+            <span id="vlfLoadedFilesText">কোনো ফাইল লোড হয়নি</span>
+          </div>
+          <div class="vlf-loaded-actions">
+            <button type="button" id="vlfAddMoreBtn" class="vlf-mini-btn add">➕ আরও PDF যোগ করুন</button>
+            <button type="button" id="vlfExportCsvBtn" class="vlf-mini-btn csv">⬇ CSV ডাউনলোড</button>
+            <button type="button" id="vlfClearAllBtn" class="vlf-mini-btn clear">🗑 সব মুছুন</button>
+          </div>
+        </div>
+
+        <!-- Area Metadata Strip -->
+        <div id="vlfMetaGrid" class="vlf-meta-grid">
+          <div class="vlf-meta-card">
+            <div class="vlf-meta-label">জেলা ও উপজেলা/থানা</div>
+            <div id="vlfMetaDist" class="vlf-meta-val">সনাক্ত হয়নি</div>
+          </div>
+          <div class="vlf-meta-card">
+            <div class="vlf-meta-label">ইউনিয়ন / ওয়ার্ড</div>
+            <div id="vlfMetaWard" class="vlf-meta-val">-</div>
+          </div>
+          <div class="vlf-meta-card">
+            <div class="vlf-meta-label">ভোটার এলাকা (কোড)</div>
+            <div id="vlfMetaArea" class="vlf-meta-val">-</div>
+          </div>
+          <div class="vlf-meta-card highlight">
+            <div class="vlf-meta-label">মোট লোডকৃত ভোটার</div>
+            <div id="vlfMetaTotal" class="vlf-meta-val">০ জন</div>
+          </div>
+        </div>
+
+        <!-- Search & Filter Panel -->
+        <div id="vlfSearchPanel" class="vlf-search-panel">
+          <div class="vlf-search-row">
+            <div class="vlf-input-wrap">
+              <span class="vlf-input-icon">🔍</span>
+              <input
+                type="text"
+                id="vlfMainSearch"
+                class="vlf-input"
+                placeholder="নাম, ভোটার নং, ক্রমিক নং, পিতা/মাতা বা ঠিকানা লিখুন..."
+                autocomplete="off"
+              />
+              <button type="button" id="vlfClearMainBtn" class="vlf-clear-input" title="মুছুন">×</button>
+            </div>
+
+            <div class="vlf-input-wrap">
+              <span class="vlf-input-icon">⚡</span>
+              <input
+                type="text"
+                id="vlfSubSearch"
+                class="vlf-input"
+                placeholder="বাড়তি ফিল্টার (যেমন: পিতার নাম বা জন্মসাল ১৯৮৮)"
+                autocomplete="off"
+              />
+              <button type="button" id="vlfClearSubBtn" class="vlf-clear-input" title="মুছুন">×</button>
+            </div>
+
+            <select id="vlfFieldFilter" class="vlf-select" aria-label="ফিল্ড নির্বাচন করুন">
+              <option value="all">সব তথ্য থেকে খুঁজুন</option>
+              <option value="name">শুধু নাম (Name)</option>
+              <option value="voterNo">শুধু ভোটার নং</option>
+              <option value="serial">শুধু ক্রমিক নং</option>
+              <option value="father">শুধু পিতার নাম</option>
+              <option value="mother">শুধু মাতার নাম</option>
+              <option value="dob">শুধু জন্ম তারিখ</option>
+              <option value="address">শুধু ঠিকানা</option>
+              <option value="profession">শুধু পেশা</option>
+            </select>
+          </div>
+
+          <div class="vlf-status-row">
+            <div id="vlfResultSummary" class="vlf-result-summary">মোট ফলাফল: ০ জন</div>
+            <div id="vlfQuickFilters" class="vlf-filter-pills">
+              <button type="button" class="vlf-pill-btn active" data-filter="all">সব ভোটার</button>
+              <button type="button" class="vlf-pill-btn" data-filter="active">সক্রিয় ভোটার</button>
+              <button type="button" class="vlf-pill-btn" data-filter="female">মহিলা</button>
+              <button type="button" class="vlf-pill-btn" data-filter="male">পুরুষ</button>
+              <button type="button" class="vlf-pill-btn" data-filter="migrated">মাইগ্রেট/কর্তন</button>
+            </div>
+            <div class="vlf-tip">💡 টিপস: ইংরেজি বা বাংলা যেকোনো সংখ্যায় ভোটার নং/জন্ম তারিখ খুঁজতে পারবেন</div>
+          </div>
+        </div>
+
+        <!-- Results Grid -->
+        <div id="vlfResultsGrid" class="vlf-results-grid"></div>
+
+        <!-- Pagination -->
+        <nav id="vlfPagination" class="vlf-pagination" aria-label="পৃষ্ঠা নেভিগেশন"></nav>
+      </section>
+    </div>
+  </main>
+
+  <!-- Original PDF Page Viewer Overlay -->
+  <div id="vlfPageViewer" class="vlf-page-viewer-overlay hidden" role="dialog" aria-modal="true">
+    <div class="vlf-pv-topbar">
+      <div id="vlfPvTitle" class="vlf-pv-title">মূল PDF পৃষ্ঠা</div>
+      <div class="vlf-pv-controls">
+        <button type="button" id="vlfPvZoomOut" class="vlf-mini-btn add">－</button>
+        <span id="vlfPvZoomLabel" style="font-size:0.85rem;font-weight:700;min-width:48px;text-align:center;">১২০%</span>
+        <button type="button" id="vlfPvZoomIn" class="vlf-mini-btn add">＋</button>
+        <button type="button" id="vlfPvClose" class="vlf-mini-btn clear">✕ বন্ধ করুন</button>
+      </div>
+    </div>
+    <div class="vlf-pv-body">
+      <canvas id="vlfPdfCanvas"></canvas>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="vlfToast" class="vlf-toast" role="status" aria-live="polite"></div>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
