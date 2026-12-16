@@ -43,7 +43,7 @@ function extractPageLines(textContent) {
 /**
  * Extract area metadata from cover page and header lines.
  */
-function extractMetadata(allPageLines, fileName) {
+export function extractMetadata(allPageLines, fileName) {
   const meta = {
     district: '',
     upazila: '',
@@ -53,6 +53,7 @@ function extractMetadata(allPageLines, fileName) {
     postCode: '',
     voterArea: '',
     voterAreaCode: '',
+    pollingCenter: '',
     gender: '',
     publishDate: '',
     fileName
@@ -60,8 +61,8 @@ function extractMetadata(allPageLines, fileName) {
 
   // Detect gender from filename or text
   const lowerFn = (fileName || '').toLowerCase();
-  if (lowerFn.includes('female')) meta.gender = 'মহিলা';
-  else if (lowerFn.includes('male')) meta.gender = 'পুরুষ';
+  if (lowerFn.includes('female') || (fileName || '').includes('মহিলা')) meta.gender = 'মহিলা';
+  else if (lowerFn.includes('male') || (fileName || '').includes('পুরুষ')) meta.gender = 'পুরুষ';
 
   // Scan first 4 pages for header/cover metadata
   const scanPages = allPageLines.slice(0, 5);
@@ -105,6 +106,9 @@ function extractMetadata(allPageLines, fileName) {
     const codeMatch = joined.match(/ভোটার এলাকার (?:কোড|নম্বর)\s*[:ঃ]\s*([০-৯0-9]+)/);
     if (codeMatch && !meta.voterAreaCode) meta.voterAreaCode = codeMatch[1].trim();
 
+    const centerMatch = joined.match(/ভোট\s*কেন্দ্র(?:ের নাম)?\s*[:ঃ]\s*([^\n]+)/);
+    if (centerMatch && !meta.pollingCenter) meta.pollingCenter = centerMatch[1].trim();
+
     const dateMatch = joined.match(/প্রকাশের তারিখ\s*[:ঃ]\s*([০-৯0-9\/\-]+)/);
     if (dateMatch && !meta.publishDate) meta.publishDate = dateMatch[1].trim();
   }
@@ -115,7 +119,7 @@ function extractMetadata(allPageLines, fileName) {
 /**
  * Parse voter records from decoded lines of a single PDF page.
  */
-function parseVotersFromPageLines(lines, pageNum, fileMeta, fileId) {
+export function parseVotersFromPageLines(lines, pageNum, fileMeta, fileId) {
   const voters = [];
 
   // Filter out watermark and page header/footer noise

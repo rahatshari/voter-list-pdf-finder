@@ -62,6 +62,7 @@
           <div class="vlf-loaded-actions">
             <button type="button" id="vlfAddMoreBtn" class="vlf-mini-btn add">➕ আরও PDF যোগ করুন</button>
             <button type="button" id="vlfExportCsvBtn" class="vlf-mini-btn csv">⬇ CSV ডাউনলোড</button>
+            <button type="button" id="vlfExportJsonBtn" class="vlf-mini-btn json">📦 রেডি JSON (APK)</button>
             <button type="button" id="vlfClearAllBtn" class="vlf-mini-btn clear">🗑 সব মুছুন</button>
           </div>
         </div>
@@ -161,6 +162,52 @@
     </div>
     <div class="vlf-pv-body">
       <canvas id="vlfPdfCanvas"></canvas>
+    </div>
+  </div>
+
+  <!-- Ready-to-Use APK JSON Export Modal -->
+  <div id="vlfJsonModal" class="vlf-modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="vlfJsonModalHeading">
+    <div class="vlf-modal-box">
+      <div class="vlf-modal-head">
+        <div>
+          <h2 id="vlfJsonModalHeading" class="vlf-modal-title">📦 রেডি-টু-ইউজ অ্যাপ JSON জেনারেটর (APK)</h2>
+          <p class="vlf-modal-sub">হুবহু <code>hoglabunia-union-voter</code> অ্যাপের কাঠামো অনুযায়ী <code>villages.json</code>, <code>info.json</code>, <code>male.json</code> ও <code>female.json</code> ডাউনলোড করুন</p>
+        </div>
+        <button type="button" id="vlfJsonModalClose" class="vlf-mini-btn clear">✕ বন্ধ করুন</button>
+      </div>
+
+      <div class="vlf-modal-body">
+        <div class="vlf-json-toolbar">
+          <label class="vlf-json-check">
+            <input type="checkbox" id="vlfIncludeMigratedChk" checked />
+            <span>মাইগ্রেট/কর্তন ভোটার রাখুন (<code>_isMigrated: true</code>)</span>
+          </label>
+          <div class="vlf-json-toolbar-actions">
+            <button type="button" id="vlfDownloadZipBtn" class="vlf-mini-btn json">📦 সম্পূর্ণ villages.zip ডাউনলোড</button>
+            <button type="button" id="vlfDownloadVillagesIndexBtn" class="vlf-mini-btn csv">⬇ villages.json</button>
+            <button type="button" id="vlfPreviewVillagesIndexBtn" class="vlf-mini-btn preview">👁 প্রিভিউ</button>
+          </div>
+        </div>
+
+        <div id="vlfJsonVillageList" class="vlf-json-village-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- JSON Code Preview Sub-Modal -->
+  <div id="vlfJsonPreviewModal" class="vlf-modal-overlay hidden" role="dialog" aria-modal="true">
+    <div class="vlf-modal-box vlf-modal-preview">
+      <div class="vlf-modal-head">
+        <div id="vlfJsonPreviewTitle" class="vlf-modal-title">JSON প্রিভিউ</div>
+        <div class="vlf-loaded-actions">
+          <button type="button" id="vlfJsonPreviewCopyBtn" class="vlf-mini-btn add">📋 কপি</button>
+          <button type="button" id="vlfJsonPreviewDlBtn" class="vlf-mini-btn csv">⬇ ডাউনলোড</button>
+          <button type="button" id="vlfJsonPreviewCloseBtn" class="vlf-mini-btn clear">✕ বন্ধ</button>
+        </div>
+      </div>
+      <div class="vlf-modal-body">
+        <pre id="vlfJsonPreviewCode" class="vlf-json-code"></pre>
+      </div>
     </div>
   </div>
 

@@ -1,6 +1,8 @@
 import * as pdfjsLib from './vendor/pdf.min.mjs';
 import { parseVoterListPdf } from './parser.js';
 import { normalizeForSearch, toBengaliDigits, toEnglishDigits } from './decoder.js';
+import { buildApkJsonBundle, groupFilesIntoVillages } from './exporter.js';
+import { createZipBlob } from './zip.js';
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = './vendor/pdf.worker.min.mjs';
 
@@ -8,7 +10,13 @@ const ITEMS_PER_PAGE = 24;
 
 // Application state
 const state = {
-  files: [], // { fileId, fileName, numPages, pdfDoc, meta, voterCount, activeCount }
+  files: [], // { fileId, fileName, numPages, pdfDoc, meta, voters, genderOverride, voterCount, activeCount }
+  villages: [], // editable APK village configs
+  includeMigrated: true,
+  jsonPreview: {
+    fileName: '',
+    content: ''
+  },
   allVoters: [],
   filteredVoters: [],
   currentPage: 1,
@@ -34,6 +42,7 @@ const els = {
   loadedFilesText: document.getElementById('vlfLoadedFilesText'),
   addMoreBtn: document.getElementById('vlfAddMoreBtn'),
   exportCsvBtn: document.getElementById('vlfExportCsvBtn'),
+  exportJsonBtn: document.getElementById('vlfExportJsonBtn'),
   clearAllBtn: document.getElementById('vlfClearAllBtn'),
   metaDist: document.getElementById('vlfMetaDist'),
   metaWard: document.getElementById('vlfMetaWard'),
@@ -55,6 +64,19 @@ const els = {
   pvZoomLabel: document.getElementById('vlfPvZoomLabel'),
   pvClose: document.getElementById('vlfPvClose'),
   pdfCanvas: document.getElementById('vlfPdfCanvas'),
+  jsonModal: document.getElementById('vlfJsonModal'),
+  jsonModalClose: document.getElementById('vlfJsonModalClose'),
+  includeMigratedChk: document.getElementById('vlfIncludeMigratedChk'),
+  downloadZipBtn: document.getElementById('vlfDownloadZipBtn'),
+  downloadVillagesIndexBtn: document.getElementById('vlfDownloadVillagesIndexBtn'),
+  previewVillagesIndexBtn: document.getElementById('vlfPreviewVillagesIndexBtn'),
+  jsonVillageList: document.getElementById('vlfJsonVillageList'),
+  jsonPreviewModal: document.getElementById('vlfJsonPreviewModal'),
+  jsonPreviewTitle: document.getElementById('vlfJsonPreviewTitle'),
+  jsonPreviewCode: document.getElementById('vlfJsonPreviewCode'),
+  jsonPreviewCopyBtn: document.getElementById('vlfJsonPreviewCopyBtn'),
+  jsonPreviewDlBtn: document.getElementById('vlfJsonPreviewDlBtn'),
+  jsonPreviewCloseBtn: document.getElementById('vlfJsonPreviewCloseBtn'),
   toast: document.getElementById('vlfToast')
 };
 
@@ -182,6 +204,8 @@ async function handleFiles(fileList) {
         numPages: parsed.numPages,
         pdfDoc,
         meta: parsed.meta,
+        voters: parsed.voters,
+        genderOverride: parsed.meta.gender || 'পুরুষ',
         voterCount: parsed.voters.length,
         activeCount
       });
@@ -190,6 +214,7 @@ async function handleFiles(fileList) {
       newlyLoadedVoters += activeCount;
     }
 
+    rebuildVillageGroups();
     els.progressWrap.classList.add('hidden');
     els.workspace.classList.remove('hidden');
 
@@ -622,6 +647,7 @@ function clearAllData() {
     }
   }
   state.files = [];
+  state.villages = [];
   state.allVoters = [];
   state.filteredVoters = [];
   state.currentPage = 1;
@@ -640,6 +666,158 @@ function clearAllData() {
   els.workspace.classList.add('hidden');
   els.dropZone.classList.remove('hidden');
   showToast('সব তথ্য মুছে ফেলা হয়েছে!');
+}
+
+/* ===========================
+   Ready-to-Use APK JSON Export
+   =========================== */
+
+function triggerBlobDownload(blob, fileName) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = fileName;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+}
+
+function downloadJsonContent(content, fileName) {
+  const blob = new Blob([content], { type: 'application/json;charset=utf-8' });
+  triggerBlobDownload(blob, fileName);
+}
+
+function rebuildVillageGroups() {
+  const prevById = new Map(state.villages.map(v => [v.id, v]));
+  const groups = groupFilesIntoVillages(state.files);
+  state.villages = groups.map(g => {
+    const prev = prevById.get(g.id);
+    if (!prev) return g;
+    return {
+      ...g,
+      folder: prev.folder || g.folder,
+      name: prev.name || g.name,
+      wardNo: prev.wardNo || g.wardNo,
+      pollingCenter: prev.pollingCenter || g.pollingCenter
+    };
+  });
+}
+
+function getApkJsonBundle() {
+  return buildApkJsonBundle(state.villages, state.files, {
+    includeMigrated: state.includeMigrated,
+    pretty: true
+  });
+}
+
+function renderJsonModal() {
+  const bundle = getApkJsonBundle();
+  const fileMap = new Map(state.files.map(f => [f.fileId, f]));
+
+  if (!state.villages.length) {
+    els.jsonVillageList.innerHTML = `<div class="vlf-empty-box">কোনো ভোটার ডাটা লোড করা হয়নি।</div>`;
+    return;
+  }
+
+  els.jsonVillageList.innerHTML = state.villages
+    .map((cfg, idx) => {
+      const built = bundle.villages[idx];
+      const filesHtml = (cfg.fileIds || [])
+        .map(fid => {
+          const f = fileMap.get(fid);
+          if (!f) return '';
+          const g = f.genderOverride || f.meta.gender || 'পুরুষ';
+          return `
+            <div class="vlf-jv-file-row">
+              <span>📄 <strong>${escapeHtml(f.fileName)}</strong> (${toBengaliDigits(f.voters.length)} জন)</span>
+              <select data-jv-gender="${escapeHtml(f.fileId)}">
+                <option value="পুরুষ" ${g === 'পুরুষ' ? 'selected' : ''}>পুরুষ (male.json)</option>
+                <option value="মহিলা" ${g === 'মহিলা' ? 'selected' : ''}>মহিলা (female.json)</option>
+              </select>
+            </div>`;
+        })
+        .join('');
+
+      return `
+        <div class="vlf-jv-card" data-jv-idx="${idx}">
+          <div class="vlf-jv-head">
+            <div class="vlf-jv-title-wrap">
+              <div class="vlf-jv-title">🏘 ${escapeHtml(cfg.name)}</div>
+              <span class="vlf-jv-slug">villages/${escapeHtml(built.folder)}/</span>
+            </div>
+            <div class="vlf-jv-counts">
+              <span class="vlf-jv-pill male">পুরুষ: ${toBengaliDigits(built.stats.maleCount)}</span>
+              <span class="vlf-jv-pill female">মহিলা: ${toBengaliDigits(built.stats.femaleCount)}</span>
+              ${built.stats.migratedCount > 0 ? `<span class="vlf-jv-pill migrated">মাইগ্রেট/কর্তন: ${toBengaliDigits(built.stats.migratedCount)}</span>` : ''}
+            </div>
+          </div>
+
+          <div class="vlf-jv-fields">
+            <div class="vlf-jv-field">
+              <label>ফোল্ডার নাম (folder)</label>
+              <input type="text" data-jv-field="folder" data-idx="${idx}" value="${escapeHtml(cfg.folder)}" placeholder="e.g. hoglabunia" />
+            </div>
+            <div class="vlf-jv-field">
+              <label>গ্রামের নাম (name)</label>
+              <input type="text" data-jv-field="name" data-idx="${idx}" value="${escapeHtml(cfg.name)}" placeholder="যেমন: হোগলাবুনিয়া" />
+            </div>
+            <div class="vlf-jv-field">
+              <label>ওয়ার্ড নং (wardNo)</label>
+              <input type="text" data-jv-field="wardNo" data-idx="${idx}" value="${escapeHtml(cfg.wardNo)}" placeholder="যেমন: ০৪" />
+            </div>
+            <div class="vlf-jv-field">
+              <label>ভোটকেন্দ্র (pollingCenter)</label>
+              <input type="text" data-jv-field="pollingCenter" data-idx="${idx}" value="${escapeHtml(cfg.pollingCenter)}" placeholder="ভোটকেন্দ্রের নাম" />
+            </div>
+          </div>
+
+          <div class="vlf-jv-files">${filesHtml}</div>
+
+          <div class="vlf-jv-actions">
+            <button type="button" class="vlf-mini-btn csv" data-jv-dl="info" data-idx="${idx}">⬇ info.json</button>
+            <button type="button" class="vlf-mini-btn add" data-jv-dl="male" data-idx="${idx}">⬇ male.json (${toBengaliDigits(built.stats.maleCount)})</button>
+            <button type="button" class="vlf-mini-btn add" data-jv-dl="female" data-idx="${idx}">⬇ female.json (${toBengaliDigits(built.stats.femaleCount)})</button>
+            <button type="button" class="vlf-mini-btn preview" data-jv-pv="info" data-idx="${idx}">👁 info</button>
+            <button type="button" class="vlf-mini-btn preview" data-jv-pv="male" data-idx="${idx}">👁 male</button>
+            <button type="button" class="vlf-mini-btn preview" data-jv-pv="female" data-idx="${idx}">👁 female</button>
+          </div>
+        </div>`;
+    })
+    .join('');
+}
+
+function openJsonModal() {
+  if (!state.files.length) {
+    showToast('আগে কমপক্ষে একটি PDF ফাইল আপলোড করুন!', true);
+    return;
+  }
+  rebuildVillageGroups();
+  renderJsonModal();
+  els.jsonModal.classList.remove('hidden');
+  document.body.style.overflow = 'hidden';
+}
+
+function closeJsonModal() {
+  els.jsonModal.classList.add('hidden');
+  if (els.pageViewer.classList.contains('hidden')) {
+    document.body.style.overflow = '';
+  }
+}
+
+function openJsonPreview(title, fileName, content) {
+  state.jsonPreview = { fileName, content };
+  els.jsonPreviewTitle.textContent = title;
+  const maxChars = 120000;
+  els.jsonPreviewCode.textContent =
+    content.length > maxChars
+      ? content.slice(0, maxChars) + '\n\n... (সম্পূর্ণ ফাইল পেতে "ডাউনলোড" বাটনে ক্লিক করুন)'
+      : content;
+  els.jsonPreviewModal.classList.remove('hidden');
+}
+
+function closeJsonPreview() {
+  els.jsonPreviewModal.classList.add('hidden');
 }
 
 // Event Listeners
@@ -674,7 +852,107 @@ els.pdfInput.addEventListener('change', e => {
 
 els.addMoreBtn.addEventListener('click', () => els.pdfInput.click());
 els.exportCsvBtn.addEventListener('click', exportCsv);
+els.exportJsonBtn.addEventListener('click', openJsonModal);
 els.clearAllBtn.addEventListener('click', clearAllData);
+
+els.jsonModalClose.addEventListener('click', closeJsonModal);
+els.includeMigratedChk.addEventListener('change', () => {
+  state.includeMigrated = els.includeMigratedChk.checked;
+  renderJsonModal();
+});
+
+els.downloadZipBtn.addEventListener('click', () => {
+  const bundle = getApkJsonBundle();
+  if (!bundle.villages.length) {
+    showToast('ডাউনলোড করার মতো কোনো গ্রাম নেই!', true);
+    return;
+  }
+  triggerBlobDownload(createZipBlob(bundle.files), 'villages-ready-json.zip');
+  showToast(`সম্পূর্ণ villages-ready-json.zip ডাউনলোড হয়েছে (${toBengaliDigits(Object.keys(bundle.files).length)} টি JSON ফাইল)!`);
+});
+
+els.downloadVillagesIndexBtn.addEventListener('click', () => {
+  const bundle = getApkJsonBundle();
+  downloadJsonContent(bundle.files['villages/villages.json'], 'villages.json');
+  showToast('villages.json ডাউনলোড হয়েছে!');
+});
+
+els.previewVillagesIndexBtn.addEventListener('click', () => {
+  const bundle = getApkJsonBundle();
+  openJsonPreview('villages/villages.json', 'villages.json', bundle.files['villages/villages.json']);
+});
+
+els.jsonVillageList.addEventListener('input', e => {
+  const input = e.target.closest('[data-jv-field]');
+  if (!input) return;
+  const idx = Number(input.dataset.idx);
+  const field = input.dataset.jvField;
+  if (state.villages[idx]) {
+    state.villages[idx][field] = input.value;
+    if (field === 'folder' || field === 'name') {
+      const card = input.closest('.vlf-jv-card');
+      const bundle = getApkJsonBundle();
+      const built = bundle.villages[idx];
+      if (card && built) {
+        const slugEl = card.querySelector('.vlf-jv-slug');
+        if (slugEl) slugEl.textContent = `villages/${built.folder}/`;
+        const titleEl = card.querySelector('.vlf-jv-title');
+        if (titleEl) titleEl.textContent = `🏘 ${state.villages[idx].name || built.folder}`;
+      }
+    }
+  }
+});
+
+els.jsonVillageList.addEventListener('change', e => {
+  const select = e.target.closest('[data-jv-gender]');
+  if (!select) return;
+  const fileId = select.dataset.jvGender;
+  const f = state.files.find(x => x.fileId === fileId);
+  if (f) {
+    f.genderOverride = select.value;
+    for (const v of f.voters) {
+      v.gender = select.value;
+    }
+    renderJsonModal();
+    applyFilters();
+    showToast(`${f.fileName} → ${select.value} হিসেবে আপডেট হয়েছে!`);
+  }
+});
+
+els.jsonVillageList.addEventListener('click', e => {
+  const dlBtn = e.target.closest('[data-jv-dl]');
+  if (dlBtn) {
+    const idx = Number(dlBtn.dataset.idx);
+    const kind = dlBtn.dataset.jvDl;
+    const bundle = getApkJsonBundle();
+    const v = bundle.villages[idx];
+    if (!v) return;
+    const key = `villages/${v.folder}/${kind}.json`;
+    downloadJsonContent(bundle.files[key], `${v.folder}-${kind}.json`);
+    showToast(`${key} ডাউনলোড হয়েছে!`);
+    return;
+  }
+
+  const pvBtn = e.target.closest('[data-jv-pv]');
+  if (pvBtn) {
+    const idx = Number(pvBtn.dataset.idx);
+    const kind = pvBtn.dataset.jvPv;
+    const bundle = getApkJsonBundle();
+    const v = bundle.villages[idx];
+    if (!v) return;
+    const key = `villages/${v.folder}/${kind}.json`;
+    openJsonPreview(key, `${v.folder}-${kind}.json`, bundle.files[key]);
+  }
+});
+
+els.jsonPreviewCloseBtn.addEventListener('click', closeJsonPreview);
+els.jsonPreviewCopyBtn.addEventListener('click', () => {
+  copyText(state.jsonPreview.content, 'JSON কপি হয়েছে!');
+});
+els.jsonPreviewDlBtn.addEventListener('click', () => {
+  downloadJsonContent(state.jsonPreview.content, state.jsonPreview.fileName || 'voters.json');
+  showToast('JSON ফাইল ডাউনলোড হয়েছে!');
+});
 
 els.mainSearch.addEventListener('input', applyFilters);
 els.subSearch.addEventListener('input', applyFilters);
@@ -745,7 +1023,13 @@ els.pvZoomOut.addEventListener('click', () => {
   renderViewerPage();
 });
 document.addEventListener('keydown', e => {
-  if (e.key === 'Escape' && !els.pageViewer.classList.contains('hidden')) {
-    closePageViewer();
+  if (e.key === 'Escape') {
+    if (!els.jsonPreviewModal.classList.contains('hidden')) {
+      closeJsonPreview();
+    } else if (!els.jsonModal.classList.contains('hidden')) {
+      closeJsonModal();
+    } else if (!els.pageViewer.classList.contains('hidden')) {
+      closePageViewer();
+    }
   }
 });
