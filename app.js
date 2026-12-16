@@ -390,7 +390,7 @@ function renderResults() {
             <div class="vlf-voter-name">${highlightText(v.name, highlightTerms)}</div>
 
             <div class="vlf-info-list">
-              <div class="vlf-info-line"><strong>পিতা/স্বামী:</strong> ${highlightText(v.father || '-', highlightTerms)}</div>
+              <div class="vlf-info-line"><strong>পিতা:</strong> ${highlightText(v.father || '-', highlightTerms)}</div>
               <div class="vlf-info-line"><strong>মাতা:</strong> ${highlightText(v.mother || '-', highlightTerms)}</div>
               <div class="vlf-info-line">
                 <strong>জন্ম তারিখ:</strong> ${highlightText(v.dob || '-', highlightTerms)}
@@ -457,7 +457,7 @@ function formatVoterText(v) {
     `ক্রমিক নং: ${v.serial}`,
     `নাম: ${v.name}`,
     v.voterNo ? `ভোটার নং: ${v.voterNo}` : null,
-    v.father ? `পিতা/স্বামী: ${v.father}` : null,
+    v.father ? `পিতা: ${v.father}` : null,
     v.mother ? `মাতা: ${v.mother}` : null,
     v.dob ? `জন্ম তারিখ: ${v.dob}` : null,
     v.profession ? `পেশা: ${v.profession}` : null,
@@ -560,7 +560,7 @@ function printVoterSlip(v) {
       <div class="row"><span class="label">ক্রমিক নং:</span><span class="val">${escapeHtml(v.serial)}</span></div>
       <div class="row"><span class="label">নাম:</span><span class="val"><strong>${escapeHtml(v.name)}</strong></span></div>
       <div class="row"><span class="label">ভোটার নং:</span><span class="val">${escapeHtml(v.voterNo || '-')}</span></div>
-      <div class="row"><span class="label">পিতা/স্বামী:</span><span class="val">${escapeHtml(v.father || '-')}</span></div>
+      <div class="row"><span class="label">পিতা:</span><span class="val">${escapeHtml(v.father || '-')}</span></div>
       <div class="row"><span class="label">মাতা:</span><span class="val">${escapeHtml(v.mother || '-')}</span></div>
       <div class="row"><span class="label">জন্ম তারিখ:</span><span class="val">${escapeHtml(v.dob || '-')}</span></div>
       <div class="row"><span class="label">পেশা:</span><span class="val">${escapeHtml(v.profession || '-')}</span></div>
@@ -588,7 +588,7 @@ function exportCsv() {
     'নাম',
     'ভোটার নং',
     'লিঙ্গ',
-    'পিতা/স্বামী',
+    'পিতা',
     'মাতা',
     'জন্ম তারিখ',
     'পেশা',
@@ -1033,3 +1033,40 @@ document.addEventListener('keydown', e => {
     }
   }
 });
+
+// PWA Service Worker & Chrome Install Prompt
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(err => {
+      console.warn('Service Worker registration failed:', err);
+    });
+  });
+}
+
+let deferredInstallPrompt = null;
+const installWrap = document.getElementById('vlfInstallWrap');
+const installBtn = document.getElementById('vlfInstallBtn');
+
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  deferredInstallPrompt = e;
+  installWrap?.classList.remove('hidden');
+});
+
+installBtn?.addEventListener('click', async () => {
+  if (!deferredInstallPrompt) return;
+  deferredInstallPrompt.prompt();
+  const { outcome } = await deferredInstallPrompt.userChoice;
+  deferredInstallPrompt = null;
+  installWrap?.classList.add('hidden');
+  if (outcome === 'accepted') {
+    showToast('অ্যাপটি ইনস্টল হচ্ছে...');
+  }
+});
+
+window.addEventListener('appinstalled', () => {
+  deferredInstallPrompt = null;
+  installWrap?.classList.add('hidden');
+  showToast('অ্যাপটি সফলভাবে ইনস্টল হয়েছে!');
+});
+

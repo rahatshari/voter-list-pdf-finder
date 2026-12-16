@@ -4,7 +4,13 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>ভোটার লিস্ট পিডিএফ ফাইন্ডার</title>
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230ea5e9'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' font-size='34' fill='white'%3E%F0%9F%97%B3%3C/text%3E%3C/svg%3E" />
+  <meta name="theme-color" content="#0ea5e9" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="ভোটার ফাইন্ডার" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="./icons/icon-192.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -20,6 +26,9 @@
         <div class="vlf-privacy-strip">
           <span>🔒</span>
           <span>১০০% ক্লায়েন্ট-সাইড প্রসেসিং — আপনার PDF ফাইল কোনো সার্ভারে আপলোড হয় না</span>
+        </div>
+        <div id="vlfInstallWrap" class="hidden" style="margin-top:10px;">
+          <button type="button" id="vlfInstallBtn" class="vlf-mini-btn add">📲 অ্যাপ ইনস্টল করুন</button>
         </div>
       </header>
 

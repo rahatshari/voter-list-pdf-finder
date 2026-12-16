@@ -1,0 +1,33 @@
+{
+  "id": "./",
+  "name": "ভোটার লিস্ট পিডিএফ ফাইন্ডার",
+  "short_name": "ভোটার ফাইন্ডার",
+  "description": "বাংলাদেশ নির্বাচন কমিশনের ভোটার তালিকা PDF থেকে তাৎক্ষণিক সার্চ, ফিল্টার, প্রিন্ট ও CSV ডাউনলোড টুল",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#f1f5f9",
+  "theme_color": "#0ea5e9",
+  "lang": "bn",
+  "icons": [
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
