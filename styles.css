@@ -30,7 +30,7 @@
 }
 
 body {
-  font-family: 'Hind Siliguri', 'Noto Sans Bengali', 'SolaimanLipi', system-ui, -apple-system, sans-serif;
+  font-family: 'Noto Sans Bengali', 'SolaimanLipi', 'Kalpurush', system-ui, -apple-system, sans-serif;
   background: linear-gradient(160deg, #e0f2fe 0%, #f1f5f9 45%, #eef2ff 100%);
   color: var(--text-primary);
   min-height: 100vh;

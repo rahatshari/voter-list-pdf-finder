@@ -539,7 +539,7 @@ function printVoterSlip(v) {
     <meta charset="UTF-8" />
     <title>ভোটার স্লিপ - ${escapeHtml(v.serial)}</title>
     <style>
-      body { font-family: 'Hind Siliguri', 'SolaimanLipi', sans-serif; padding: 24px; color: #0f172a; }
+      body { font-family: 'Noto Sans Bengali', 'SolaimanLipi', 'Kalpurush', sans-serif; padding: 24px; color: #0f172a; }
       .slip { max-width: 440px; margin: 0 auto; border: 2px solid #0f172a; border-radius: 10px; padding: 18px 20px; }
       .slip-head { text-align: center; border-bottom: 1.5px dashed #475569; padding-bottom: 10px; margin-bottom: 12px; }
       .slip-head h2 { margin: 0 0 4px; font-size: 1.25rem; }
