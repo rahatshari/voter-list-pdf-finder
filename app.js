@@ -747,8 +747,8 @@ function renderJsonModal() {
               <span class="vlf-jv-slug">villages/${escapeHtml(built.folder)}/</span>
             </div>
             <div class="vlf-jv-counts">
-              <span class="vlf-jv-pill male">পুরুষ: ${toBengaliDigits(built.stats.maleCount)}</span>
-              <span class="vlf-jv-pill female">মহিলা: ${toBengaliDigits(built.stats.femaleCount)}</span>
+              <span class="vlf-jv-pill male">পুরুষ: ${toBengaliDigits(built.stats.activeMaleCount)}</span>
+              <span class="vlf-jv-pill female">মহিলা: ${toBengaliDigits(built.stats.activeFemaleCount)}</span>
               ${built.stats.migratedCount > 0 ? `<span class="vlf-jv-pill migrated">মাইগ্রেট/কর্তন: ${toBengaliDigits(built.stats.migratedCount)}</span>` : ''}
             </div>
           </div>
